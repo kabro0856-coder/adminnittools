@@ -424,7 +424,7 @@
     <aside class="sidebar">
       <div class="logo-wrap led-box led-rev">
         <span class="led-ring"></span>
-        <img src="logo.png" alt="Admin NIT Tools" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+        <img src="logo_trans.gif" alt="Admin NIT Tools" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='logo.png';}else{this.style.display='none';this.nextElementSibling.style.display='flex';}">
         <div class="logo-fallback">
           <strong>ADMIN</strong>
           <small>NIT TOOLS</small>
@@ -554,6 +554,17 @@
             <label class="chk"><input type="checkbox" id="chkWatch" checked> Auto Watch</label>
             <label class="chk"><input type="checkbox" id="chkLike" checked> Auto Like</label>
             <label class="chk"><input type="checkbox" id="chkScroll" checked> Auto Scroll</label>
+          </div>
+          <div class="sec-hdr" style="margin-top:14px;"><span class="sec-bar"></span><h2>គ្រប់គ្រងឈ្មោះ តម្លៃ និង Link ក្នុង Tools</h2></div>
+          <div class="grid">
+            <div><label>Tool Title / ឈ្មោះកម្មវិធី</label><input id="inpAppName" value="NIT Tools" placeholder="NIT Tools"></div>
+            <div><label>Credit / អ្នកបង្កើត</label><input id="inpCredit" value="By NIT TEAM" placeholder="By NIT TEAM"></div>
+            <div><label>Price 1 Day</label><input id="inpP1" value="$3" placeholder="$3"></div>
+            <div><label>Price 7 Days</label><input id="inpP7" value="$8" placeholder="$8"></div>
+            <div><label>Price 1 Month</label><input id="inpP30" value="$25" placeholder="$25"></div>
+            <div><label>Telegram URL</label><input id="inpTg" value="https://t.me/nit_99k" placeholder="https://t.me/..."></div>
+            <div><label>TikTok URL</label><input id="inpTt" value="https://www.tiktok.com/@nit999k1" placeholder="https://www.tiktok.com/..."></div>
+            <div><label>YouTube URL</label><input id="inpYt" value="https://youtube.com/@nitmod-t9u" placeholder="https://youtube.com/..."></div>
           </div>
           <div class="btn-row">
             <button class="btn sec" onclick="loadConfig()">↻ Load Current</button>
@@ -980,6 +991,14 @@ async function loadConfig() {
     document.getElementById("stVer").textContent = ver;
     document.getElementById("inpDl").value = val(f.download_url) || "";
     document.getElementById("inpAnn").value = val(f.announcement) || "";
+    if (document.getElementById("inpAppName")) document.getElementById("inpAppName").value = val(f.app_name) || "NIT Tools";
+    if (document.getElementById("inpCredit")) document.getElementById("inpCredit").value = val(f.app_credit) || "By NIT TEAM";
+    if (document.getElementById("inpP1")) document.getElementById("inpP1").value = val(f.price_1d) || "$3";
+    if (document.getElementById("inpP7")) document.getElementById("inpP7").value = val(f.price_7d) || "$8";
+    if (document.getElementById("inpP30")) document.getElementById("inpP30").value = val(f.price_1m) || "$25";
+    if (document.getElementById("inpTg")) document.getElementById("inpTg").value = val(f.telegram) || "https://t.me/nit_99k";
+    if (document.getElementById("inpTt")) document.getElementById("inpTt").value = val(f.tiktok) || "https://www.tiktok.com/@nit999k1";
+    if (document.getElementById("inpYt")) document.getElementById("inpYt").value = val(f.youtube) || "https://youtube.com/@nitmod-t9u";
     document.getElementById("chkMaint").checked = Boolean(val(f.maintenance_mode));
     const ft = (f.features && f.features.mapValue && f.features.mapValue.fields) || {};
     document.getElementById("chkPost").checked = ft.auto_post ? Boolean(ft.auto_post.booleanValue) : true;
@@ -996,6 +1015,14 @@ async function publishConfig() {
     latest_version: s(ver),
     download_url: s(document.getElementById("inpDl").value.trim()),
     announcement: s(document.getElementById("inpAnn").value.trim()),
+    app_name: s((document.getElementById("inpAppName") || {}).value?.trim() || "NIT Tools"),
+    app_credit: s((document.getElementById("inpCredit") || {}).value?.trim() || "By NIT TEAM"),
+    price_1d: s((document.getElementById("inpP1") || {}).value?.trim() || "$3"),
+    price_7d: s((document.getElementById("inpP7") || {}).value?.trim() || "$8"),
+    price_1m: s((document.getElementById("inpP30") || {}).value?.trim() || "$25"),
+    telegram: s((document.getElementById("inpTg") || {}).value?.trim() || "https://t.me/nit_99k"),
+    tiktok: s((document.getElementById("inpTt") || {}).value?.trim() || ""),
+    youtube: s((document.getElementById("inpYt") || {}).value?.trim() || ""),
     maintenance_mode: b(document.getElementById("chkMaint").checked),
     features: { mapValue: { fields: {
       auto_post: b(document.getElementById("chkPost").checked),
