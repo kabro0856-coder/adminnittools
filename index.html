@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Admin NIT Tools</title>
+
+<!-- Add to Home Screen / PWA / Favicon (uses logo.png placed beside this HTML) -->
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="shortcut icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" sizes="180x180" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<meta name="application-name" content="Admin NIT Tools">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Admin NIT Tools">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b1220">
+
+<style>
+  :root {
+    --bg: #0b1220;
+    --bg-side: #080e1a;
+    --card: #101a2e;
+    --accent: #0ea5e9;
+    --fx: #38bdf8;
+    --ok: #10b981;
+    --danger: #f43f5e;
+    --warn: #f59e0b;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --led-on: 1;
+    --led-grad: conic-gradient(from 0deg, var(--fx), rgba(56,189,248,0.08) 18%, transparent 32%, var(--fx) 50%, rgba(56,189,248,0.08) 68%, transparent 82%, var(--fx));
+  }
+  body.rainbow {
+    --led-grad: conic-gradient(from 0deg, #ff4678, #ffc337, #37f596, #37beff, #a564ff, #ff50d2, #ff4678);
+  }
+  body.led-off { --led-on: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #040810;
+    color: var(--text);
+    font-family: 'Segoe UI', 'Khmer OS Battambang', system-ui, sans-serif;
+    min-height: 100vh;
+    padding: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+  }
+  @keyframes ledRotate {
+    0%   { transform: translate(-50%, -50%) rotate(0deg); }
+    100% { transform: translate(-50%, -50%) rotate(360deg); }
+  }
+  @keyframes ledRotateRev {
+    0%   { transform: translate(-50%, -50%) rotate(360deg); }
+    100% { transform: translate(-50%, -50%) rotate(0deg); }
+  }
+  @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+
+  .led-box {
+    position: relative;
+    border-radius: 12px;
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.09);
+    overflow: hidden;
+  }
+  .led-box > .led-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.8px;
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: var(--led-on);
+    z-index: 4;
+  }
+  .led-box > .led-ring::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 220%;
+    aspect-ratio: 1 / 1;
+    min-width: 680px;
+    min-height: 680px;
+    background: var(--led-grad);
+    animation: ledRotate 4.2s linear infinite;
+  }
+  .led-box.led-rev > .led-ring::before {
+    animation-name: ledRotateRev;
+    animation-duration: 4.8s;
+  }
+
+  .app-shell {
+    position: relative;
+    width: 100%;
+    max-width: 1280px;
+    min-height: calc(100vh - 20px);
+    background: var(--bg);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 65px rgba(0,0,0,0.72), 0 0 26px rgba(56,189,248,0.14);
+  }
+  #fxCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 50;
+  }
+  .titlebar {
+    height: 32px;
+    background: #070c16;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    z-index: 2;
+  }
+  .tb-left { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 800; color: rgba(255,255,255,0.95); }
+  .tb-logo { width: 18px; height: 18px; border-radius: 4px; object-fit: cover; }
+  .tb-right { display: flex; align-items: center; gap: 10px; font-size: 10px; color: rgba(255,255,255,0.45); font-weight: 700; }
+  .win-dots { display: flex; gap: 8px; }
+  .win-dots span { font-size: 11px; color: rgba(255,255,255,0.58); line-height: 1; }
+
+  .app-body { display: flex; flex: 1; min-height: 580px; position: relative; z-index: 2; min-width: 0; }
+
+  .sidebar {
+    width: 148px;
+    flex-shrink: 0;
+    background: var(--bg-side);
+    border-right: 1px solid rgba(255,255,255,0.06);
+    padding: 12px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .logo-wrap {
+    width: 74px;
+    height: 74px;
+    margin: 0 auto 6px;
+    border-radius: 14px;
+    padding: 3px;
+    background: #060b14;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .logo-wrap img {
+    width: 100%;
+    height: 100%;
+    border-radius: 11px;
+    object-fit: cover;
+    display: block;
+    position: relative;
+    z-index: 2;
+  }
+  .logo-fallback {
+    width: 100%;
+    height: 100%;
+    border-radius: 11px;
+    background: radial-gradient(circle at 30% 25%, var(--fx), var(--accent) 45%, #071326 95%);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.65);
+    position: relative;
+    z-index: 2;
+  }
+  .logo-fallback strong { font-size: 15px; line-height: 1; }
+  .logo-fallback small { font-size: 7.5px; letter-spacing: 0.7px; opacity: 0.95; margin-top: 2px; }
+
+  .nav-btn {
+    position: relative;
+    width: 100%;
+    height: 54px;
+    background: rgba(255,255,255,0.03);
+    color: #e2e8f0;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 6px 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    transition: .16s;
+    overflow: hidden;
+  }
+  .nav-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: var(--led-grad);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity .18s;
+    pointer-events: none;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.08); border-color: rgba(56,189,248,0.55); }
+  .nav-btn:hover::after, .nav-btn.active::after { opacity: var(--led-on); }
+  .nav-btn.active {
+    background: linear-gradient(135deg, var(--accent), var(--fx));
+    color: #fff;
+    border-color: rgba(255,255,255,0.45);
+    box-shadow: 0 0 18px rgba(56,189,248,0.48);
+  }
+  .nav-btn .ico { font-size: 14px; line-height: 1; opacity: 0.94; position: relative; z-index: 2; }
+  .nav-btn span { position: relative; z-index: 2; }
+
+  .sidebar-spacer { flex: 1; }
+  .premium-badge {
+    padding: 8px 6px;
+    text-align: center;
+    border-radius: 10px;
+    background: rgba(16,26,46,0.92);
+  }
+  .premium-badge .crown { font-size: 16px; color: var(--fx); position: relative; z-index: 2; }
+  .premium-badge .p-name { font-size: 10px; font-weight: 800; color: #fff; margin-top: 2px; position: relative; z-index: 2; }
+  .premium-badge .p-sub { font-size: 8.5px; font-weight: 700; color: var(--fx); position: relative; z-index: 2; }
+
+  .content { flex: 1; min-width: 0; padding: 12px 16px 10px; display: flex; flex-direction: column; gap: 10px; }
+  .hero-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .hero-title { font-size: 22px; font-weight: 900; letter-spacing: 0.2px; }
+  .hero-title span { color: var(--fx); }
+  .hero-sub { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+  .hdr-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(56,189,248,0.45);
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .pill-btn:hover { background: rgba(56,189,248,0.18); }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: rgba(16,185,129,0.14);
+    border: 1px solid rgba(16,185,129,0.42);
+    color: #6ee7b7;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; animation: pulseDot 1.6s infinite; }
+
+  .panel { display: none; flex-direction: column; gap: 10px; flex: 1; min-width: 0; }
+  .panel.active { display: flex; }
+
+  .card { padding: 12px 14px; }
+  .sec-hdr { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; position: relative; z-index: 2; }
+  .sec-bar { width: 3px; height: 15px; border-radius: 2px; background: var(--fx); }
+  .sec-hdr h2 { font-size: 13px; font-weight: 800; color: #fff; }
+  .sec-hdr .right-slot { margin-left: auto; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; position: relative; z-index: 2; }
+  .stat-card {
+    background: rgba(0,0,0,0.28);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 9px;
+    padding: 11px 12px;
+  }
+  .stat-card .lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .stat-card .num { font-size: 25px; font-weight: 900; color: var(--fx); margin-top: 2px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; position: relative; z-index: 2; }
+  label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
+  input, select, textarea {
+    width: 100%;
+    background: #060b14;
+    color: #f8fafc;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    outline: none;
+    position: relative;
+    z-index: 2;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--fx); }
+  input[type="color"] { height: 34px; padding: 3px; cursor: pointer; }
+  textarea { resize: vertical; min-height: 70px; }
+
+  .btn-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; align-items: center; position: relative; z-index: 2; }
+  .btn {
+    background: linear-gradient(90deg, var(--accent), var(--fx));
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: .15s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .btn.sec { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); color: #e2e8f0; }
+  .btn.ok { background: var(--ok); }
+  .btn.danger { background: var(--danger); }
+  .btn.sm { padding: 4px 7px; font-size: 10.5px; border-radius: 6px; }
+
+  .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-top: 10px; position: relative; z-index: 2; }
+  .chk {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.10);
+    padding: 8px 11px; border-radius: 8px; font-size: 12px; cursor: pointer; margin: 0;
+  }
+  .chk input { width: auto; accent-color: var(--accent); }
+
+  .tbl-wrap { width: 100%; overflow-x: auto; position: relative; z-index: 2; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  th, td { padding: 7px 4px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); white-space: nowrap; }
+  th { color: var(--fx); font-weight: 800; }
+  .act-cell { display: flex; gap: 4px; align-items: center; }
+  .pill { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 800; }
+  .pill.active { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+  .pill.paused { background: rgba(244,63,94,0.2); color: #fda4af; }
+
+  .prices { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; position: relative; z-index: 2; }
+  .price-box { padding: 16px; text-align: center; background: rgba(0,0,0,0.28); }
+  .price-box .p { font-size: 28px; font-weight: 900; color: var(--fx); margin: 6px 0; position: relative; z-index: 2; }
+
+  .soc-link {
+    display: flex; align-items: center; justify-content: space-between;
+    text-decoration: none; color: #fff; padding: 11px 14px; border-radius: 10px;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12);
+    font-weight: 700; font-size: 13px; margin-bottom: 8px; transition: .15s;
+    position: relative; z-index: 2;
+  }
+  .soc-link:hover { border-color: var(--fx); background: rgba(56,189,248,0.12); }
+
+  .log {
+    background: #050a14;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    color: #7dd3fc;
+    max-height: 155px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    position: relative;
+    z-index: 2;
+  }
+  .footer {
+    height: 28px;
+    background: #060b14;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.56);
+    position: relative;
+    z-index: 2;
+  }
+  .footer .ok-txt { color: #6ee7b7; }
+
+  @media (max-width: 760px) {
+    body { padding: 4px; }
+    .app-body { flex-direction: column; }
+    .sidebar { width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .logo-wrap { width: 46px; height: 46px; margin: 0; }
+    .nav-btn { width: auto; height: auto; flex-direction: row; padding: 7px 10px; }
+    .sidebar-spacer, .premium-badge { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell led-box" id="appShell">
+  <span class="led-ring"></span>
+  <canvas id="fxCanvas"></canvas>
+
+  <div class="titlebar">
+    <div class="tb-left">
+      <img class="tb-logo" src="logo.png" alt="logo" onerror="this.style.display='none';">
+      <span>Admin NIT Tools</span>
+    </div>
+    <div class="tb-right">
+      <span>Admin Web</span>
+      <div class="win-dots"><span>—</span><span>□</span><span>×</span></div>
+    </div>
+  </div>
+
+  <div class="app-body">
+    <aside class="sidebar">
+      <div class="logo-wrap led-box led-rev">
+        <span class="led-ring"></span>
+        <img src="logo.png" alt="Admin NIT Tools" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+        <div class="logo-fallback">
+          <strong>ADMIN</strong>
+          <small>NIT TOOLS</small>
+        </div>
+      </div>
+
+      <button class="nav-btn active" onclick="showTab('dash', this)"><span class="ico">⚡</span><span>ផ្ទាំងដើម</span></button>
+      <button class="nav-btn" onclick="showTab('keys', this)"><span class="ico">🔑</span><span>Keys</span></button>
+      <button class="nav-btn" onclick="showTab('updates', this)"><span class="ico">🚀</span><span>Update</span></button>
+      <button class="nav-btn" onclick="showTab('theme', this)"><span class="ico">⚙</span><span>ការកំណត់</span></button>
+      <button class="nav-btn" onclick="showTab('plans', this)"><span class="ico">♛</span><span>Upgrade</span></button>
+      <button class="nav-btn" onclick="showTab('about', this)"><span class="ico">ℹ</span><span>អំពី</span></button>
+      <button class="nav-btn" onclick="showTab('contact', this)"><span class="ico">💬</span><span>ទំនាក់ទំនង</span></button>
+
+      <div class="sidebar-spacer"></div>
+
+      <div class="premium-badge led-box led-rev">
+        <span class="led-ring"></span>
+        <div class="crown">♛</div>
+        <div class="p-name">Admin NIT Tools</div>
+        <div class="p-sub">Premium Panel · V1</div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <div class="hero-row">
+        <div>
+          <div class="hero-title">Admin <span>NIT Tools</span></div>
+          <div class="hero-sub">By NIT TEAM · V1 · nit-key-system</div>
+        </div>
+        <div class="hdr-right">
+          <a class="pill-btn" href="https://accounts.google.com/" target="_blank"><b>G</b> Login</a>
+          <div class="status-pill"><span class="pulse-dot"></span><span>Licensed</span></div>
+        </div>
+      </div>
+
+      <!-- TAB 0: DASHBOARD -->
+      <section class="panel active" id="tab-dash">
+        <div class="card led-box">
+          <span class="led-ring"></span>
+          <div class="sec-hdr"><span class="sec-bar"></span><h2>ទិដ្ឋភាពទូទៅ (Live Admin Output)</h2></div>
+          <div class="stats-grid">
+            <div class="stat-card"><div class="lbl">Total Keys</div><div class="num" id="stTotal">0</div></div>
+            <div class="stat-card"><div class="lbl">Active Keys</div><div class="num" id="stActive" style="color:#34d399;">0</div></div>
+            <div class="stat-card"><div class="lbl">Paused Keys</div><div class="num" id="stPaused" style="color:#fb7185;">0</div></div>
+            <div class="stat-card"><div class="lbl">Latest Version</div><div class="num" id="stVer" style="color:#fde047;">1.0</div></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn" onclick="showTabById('keys')">🔑 Manage Keys</button>
+            <button class="btn sec" onclick="showTabById('updates')">🚀 Publish Update</button>
+            <button class="btn sec" onclick="listKeys(); loadConfig();">↻ Refresh All</button>
+          </div>
+        </div>
+
+        <div class="card led-box led-rev">
+          <span class="led-ring"></span>
+          <div class="sec-hdr"><span class="sec-bar"></span><h2>Console Log</h2></div>
+          <div class="log" id="logBox">Ready. Connected to nit-key-system (Nit999kpanel).</div>
+        </div>
+      </section>
+
+      <!-- TAB 1: KEYS -->
+      <section class="panel" id="tab-keys">
+        <div class="card led-box">
+          <span class="led-ring"></span>
+          <div class="sec-hdr"><span class="sec-bar"></span><h2>បង្កើត និងគ្រប់គ្រង License Key</h2></div>
+          <div class="grid">
+            <div><label>License Key</label><input id="inpKey" placeholder="NIT-XXXX-XXXX-XXXX"></div>
+            <div>
+              <label>Plan / កញ្ចប់តម្លៃ</label>
+              <select id="selPlan">
+                <option value="1">1 Day ($3)</option>
+                <option value="7">7 Days ($8)</option>
+                <option value="30">1 Month ($25)</option>
+                <option value="0">Lifetime</option>
+              </select>
+            </div>
+            <div><label>Customer Note / ឈ្មោះភ្ញៀវ</label><input id="inpNote" placeholder="Telegram / Name (optional)"></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn sec" onclick="genKey()">🎲 Random Key</button>
+            <button class="btn sec" onclick="copyKey()">📋 Copy</button>
+            <button class="btn ok" onclick="createKey()">＋ Create & Upload</button>
+            <button class="btn sec" onclick="checkKey()">🔍 Check Key</button>
+            <button class="btn" onclick="setKeyStatus('active', true)">▶ Activate</button>
+            <button class="btn danger" onclick="setKeyStatus('paused', false)">⏸ Pause</button>
+            <button class="btn danger" onclick="deleteKey()">🗑 Delete</button>
+          </div>
+        </div>
+
+        <div class="card led-box led-rev" style="flex:1;">
+          <span class="led-ring"></span>
+          <div class="sec-hdr">
+            <span class="sec-bar"></span>
+            <h2>បញ្ជី Keys ក្នុង Firestore</h2>
+            <button class="btn sec sm right-slot" onclick="listKeys()">↻ Refresh</button>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr><th>Key</th><th>Plan</th><th>Status</th><th>Expires</th><th>Note</th><th>Action</th></tr>
+              </thead>
+              <tbody id="keysBody">
+                <tr><td colspan="6" style="color:var(--muted);">ចុច Refresh ដើម្បីទាញបញ្ជី...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: UPDATE & FEATURES -->
+      <section class="panel" id="tab-updates">
+        <div class="card led-box">
+          <span class="led-ring"></span>
+          <div class="sec-hdr"><span class="sec-bar"></span><h2>Upload Update & បិទ/បើកមុខងារ</h2></div>
+          <div class="grid">
+            <div><label>Latest Version</label><input id="inpVer" value="1.0" placeholder="1.1"></div>
+            <div><label>Download URL (Link EXE ថ្មី)</label><input id="inpDl" placeholder="https://github.com/.../NIT_Tools.exe"></div>
+          </div>
+          <div style="margin-top:10px;position:relative;z-index:2;">
+            <label>Announcement / សេចក្ដីជូនដំណឹង</label>
+            <textarea id="inpAnn" placeholder="សេចក្ដីជូនដំណឹងសម្រាប់អ្នកប្រើប្រាស់..."></textarea>
+          </div>
+          <div class="checks">
+            <label class="chk"><input type="checkbox" id="chkMaint"> Maintenance Mode (បិទ app សិន)</label>
+            <label class="chk"><input type="checkbox" id="chkPost" checked> Auto Post</label>
+            <label class="chk"><input type="checkbox" id="chkWatch" checked> Auto Watch</label>
+            <label class="chk"><input type="checkbox" id="chkLike" checked> Auto Like</label>
+            <label class="chk"><input type="checkbox" id="chkScroll" checked> Auto Scroll</label>
+          </div>
+          <div class="btn-row">
+            <button class="btn sec" onclick="loadConfig()">↻ Load Current</button>
+            <button class="btn ok" onclick="publishConfig()">🚀 Publish Update & Features</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: SETTING / THEME + FX -->
+      <section class="panel" id="tab-theme">
+        <div class="card led-box">
+          <span class="led-ring"></span>
+          <div class="sec-hdr"><span class="sec-bar"></span><h2>Theme & Colors (All Colors & LED)</h2></div>
+          <div class="grid">
+            <div><label>Background</label><input type="color" id="colBg" value="#0b1220" oninput="applyCustomTheme()"></div>
+            <div><label>Panel / Card</label><input type="color" id="colCard" value="#101a2e" oninput="applyCustomTheme()"></div>
+            <div><label>Accent / Button</label><input type="color" id="colAc" value="#0ea5e9" oninput="applyCustomTheme()"></div>
+            <div><label>LED / FX Color</label><input type="color" id="colFx" value="#38bdf8" oninput="applyCustomTheme()"></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn sec" onclick="setPreset('Blue')">Blue</button>
+            <button class="btn sec" onclick="setPreset('Purple')">Purple</button>
+            <button class="btn sec" onclick="setPreset('Red')">Red</button>
+            <button class="btn sec" onclick="setPreset('Green')">Green</button>
+            <button class="btn sec" onclick="setPreset('Gold')">Gold</button>
+            <button class="btn sec" onclick="setPreset('Pink')">Pink</button>
+            <button class="btn" onclick="setPreset('Blue')">Reset</button>
+          </div>
+          <div class="checks">
+            <label class="chk"><input type="checkbox" id="chkLed" checked onchange="toggleFx()"> Running LED border</label>
+            <label class="chk"><input type="checkbox" id="chkRainbow" onchange="toggleFx()"> Rainbow RGB mode</label>
+            <label class="chk"><input type="checkbox" id="chkSparks" checked onchange="toggleFx()"> Click spark burst particles</label>
+            <label class="chk"><input type="checkbox" id="chkTrail" checked onchange="toggleFx()"> Glowing mouse trail ribbon</label>
+            <label class="chk"><input type="checkbox" id="chkLightning" checked onchange="toggleFx()"> Electric lightning effect</label>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: UPGRADE -->
+      <section class="panel" id="tab-plans">
+        <div class="card led-box">
+          <span class="led-ring"></span>
+          <div class="sec-hdr"><span class="sec-bar"></span><h2>តម្លៃកញ្ចប់ Upgrade (Admin NIT Tools)</h2></div>
+          <div class="prices">
+            <div class="price-box led-box">
+              <span class="led-ring"></span>
+              <div style="position:relative;z-index:2;">1 Day / 1 ថ្ងៃ</div>
+              <div class="p">$3</div>
+              <div style="color:var(--muted);font-size:11.5px;position:relative;z-index:2;">Full Access 24 Hours</div>
+              <div class="btn-row" style="justify-content:center;"><a class="btn sm" href="https://t.me/nit_99k" target="_blank">ទិញ / Buy</a></div>
+            </div>
+            <div class="price-box led-box led-rev">
+              <span class="led-ring"></span>
+              <div style="position:relative;z-index:2;">7 Days / 7 ថ្ងៃ</div>
+              <div class="p">$8</div>
+              <div style="color:var(--muted);font-size:11.5px;position:relative;z-index:2;">Best for weekly posting</div>
+              <div class="btn-row" style="justify-content:center;"><a class="btn sm" href="https://t.me/nit_99k" target="_blank">ទិញ / Buy</a></div>
+            </div>
+            <div class="price-box led-box">
+              <span class="led-ring"></span>
+              <div style="position:relative;z-index:2;">1 Month / 1 ខែ</div>
+              <div class="p">$25</div>
+              <div style="color:var(--muted);font-size:11.5px;position:relative;z-index:2;">Best Value · 30 Days</div>
+              <div class="btn-row" style="justify-content:center;"><a class="btn sm" href="https://t.me/nit_99k" target="_blank">ទិញ / Buy</a></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: ABOUT -->
+      <section class="panel" id="tab-about">
+        <div class="card led-box">
+          <span class="led-ring"></span>
+          <div class="sec-hdr"><span class="sec-bar"></span><h2>About Admin NIT Tools</h2></div>
+          <p style="font-size:13px;line-height:1.7;color:rgba(255,255,255,0.88);position:relative;z-index:2;">
+            <b>Admin NIT Tools (V1)</b> — Web Panel ភ្ជាប់ផ្ទាល់ជាមួយ <code>nit-key-system</code> (<code>Nit999kpanel</code>)។<br>
+            • Running LED border, Electric Lightning, Click Sparks & Mouse Trail FX.<br>
+            • ដាក់ <code>logo.png</code> នៅជិត <code>admin_panel.html</code> ពេល Upload ឡើងវេបសាយ ដើម្បីអោយចេញ Logo ទាំងលើផ្ទាំង និងពេល <b>Add to Home Screen</b>។
+          </p>
+        </div>
+      </section>
+
+      <!-- TAB 6: CONTACT -->
+      <section class="panel" id="tab-contact">
+        <div class="card led-box led-rev">
+          <span class="led-ring"></span>
+          <div class="sec-hdr"><span class="sec-bar"></span><h2>Connect & Support</h2></div>
+          <a class="soc-link" href="https://t.me/nit_99k" target="_blank"><span>Telegram Admin</span><span style="color:#38bdf8;">t.me/nit_99k</span></a>
+          <a class="soc-link" href="https://www.tiktok.com/@nit999k1?_r=1&_t=ZS-9CaoUQXYkjt" target="_blank"><span>TikTok</span><span style="color:#f472b6;">@nit999k1</span></a>
+          <a class="soc-link" href="https://youtube.com/@nitmod-t9u?si=o47v8pekVVXx0GIP" target="_blank"><span>YouTube</span><span style="color:#f87171;">@nitmod-t9u</span></a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer">
+    <span>🛡 Admin NIT Tools © 2026 | V1</span>
+    <span class="ok-txt">Licensed Panel</span>
+  </footer>
+</div>
+
+<script>
+(function attachManifest() {
+  try {
+    const absLogo = new URL("logo.png", window.location.href).href;
+    const manifest = {
+      name: "Admin NIT Tools",
+      short_name: "Admin NIT",
+      start_url: window.location.href,
+      display: "standalone",
+      background_color: "#0b1220",
+      theme_color: "#0b1220",
+      icons: [
+        { src: absLogo, sizes: "192x192", type: "image/png" },
+        { src: absLogo, sizes: "512x512", type: "image/png" }
+      ]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+    const link = document.createElement("link");
+    link.rel = "manifest";
+    link.href = URL.createObjectURL(blob);
+    document.head.appendChild(link);
+  } catch (e) {}
+})();
+
+const PROJECT_ID = "nit-key-system";
+const APP_NAME   = "Nit999kpanel";
+const OWNER_ID   = "usr_YWticm83MjgyQGdtYWls";
+const KEYS_URL   = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/keys/`;
+const LIST_URL   = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/keys?pageSize=100`;
+const CFG_URL    = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/nit_tools_config/main`;
+
+const PRESETS = {
+  Blue:   { bg: "#0b1220", card: "#101a2e", ac: "#0ea5e9", fx: "#38bdf8" },
+  Purple: { bg: "#15121e", card: "#1d1929", ac: "#9b72ff", fx: "#c084fc" },
+  Red:    { bg: "#1a1114", card: "#24171c", ac: "#f43f5e", fx: "#fb7185" },
+  Green:  { bg: "#0f1a15", card: "#15241d", ac: "#10b981", fx: "#34d399" },
+  Gold:   { bg: "#1a170f", card: "#242015", ac: "#eab308", fx: "#fde047" },
+  Pink:   { bg: "#1a111a", card: "#251825", ac: "#ec4899", fx: "#f472b6" }
+};
+
+let fxCfg = { led: true, rb: false, sparks: true, trail: true, lightning: true, color: "#38bdf8" };
+
+function log(msg) {
+  const box = document.getElementById("logBox");
+  const t = new Date().toLocaleTimeString();
+  box.textContent += `\n[${t}] ${msg}`;
+  box.scrollTop = box.scrollHeight;
+}
+function showTab(name, btn) {
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("tab-" + name).classList.add("active");
+  if (btn) btn.classList.add("active");
+}
+function showTabById(name) {
+  const idxMap = { dash: 0, keys: 1, updates: 2, theme: 3, plans: 4, about: 5, contact: 6 };
+  const btn = document.querySelectorAll(".nav-btn")[idxMap[name] ?? 0];
+  showTab(name, btn);
+}
+
+function setPreset(name) {
+  const p = PRESETS[name] || PRESETS.Blue;
+  document.getElementById("colBg").value = p.bg;
+  document.getElementById("colCard").value = p.card;
+  document.getElementById("colAc").value = p.ac;
+  document.getElementById("colFx").value = p.fx;
+  applyCustomTheme();
+}
+function applyCustomTheme() {
+  const bg = document.getElementById("colBg").value;
+  const card = document.getElementById("colCard").value;
+  const ac = document.getElementById("colAc").value;
+  const fx = document.getElementById("colFx").value;
+  const r = document.documentElement.style;
+  r.setProperty("--bg", bg);
+  r.setProperty("--card", card);
+  r.setProperty("--accent", ac);
+  r.setProperty("--fx", fx);
+  fxCfg.color = fx;
+  localStorage.setItem("nit_admin_theme", JSON.stringify({ bg, card, ac, fx }));
+}
+function toggleFx() {
+  fxCfg.led = document.getElementById("chkLed").checked;
+  fxCfg.rb = document.getElementById("chkRainbow").checked;
+  fxCfg.sparks = document.getElementById("chkSparks").checked;
+  fxCfg.trail = document.getElementById("chkTrail").checked;
+  fxCfg.lightning = document.getElementById("chkLightning").checked;
+  document.body.classList.toggle("led-off", !fxCfg.led);
+  document.body.classList.toggle("rainbow", fxCfg.rb);
+  localStorage.setItem("nit_admin_fx", JSON.stringify(fxCfg));
+}
+(function loadSavedTheme() {
+  try {
+    const t = JSON.parse(localStorage.getItem("nit_admin_theme") || "null");
+    if (t) {
+      document.getElementById("colBg").value = t.bg;
+      document.getElementById("colCard").value = t.card;
+      document.getElementById("colAc").value = t.ac;
+      document.getElementById("colFx").value = t.fx;
+      applyCustomTheme();
+    }
+    const f = JSON.parse(localStorage.getItem("nit_admin_fx") || "null");
+    if (f) {
+      document.getElementById("chkLed").checked = f.led !== false;
+      document.getElementById("chkRainbow").checked = Boolean(f.rb);
+      document.getElementById("chkSparks").checked = f.sparks !== false;
+      document.getElementById("chkTrail").checked = f.trail !== false;
+      document.getElementById("chkLightning").checked = f.lightning !== false;
+      toggleFx();
+    }
+  } catch (e) {}
+})();
+
+(function initFX() {
+  const shell = document.getElementById("appShell");
+  const cv = document.getElementById("fxCanvas");
+  const ctx = cv.getContext("2d");
+  const trail = [], sparks = [], bolts = [];
+  function resize() { cv.width = shell.clientWidth; cv.height = shell.clientHeight; }
+  resize();
+  window.addEventListener("resize", resize);
+  function fxCol(alpha, hueShift = 0) {
+    if (fxCfg.rb) return `hsla(${((performance.now() * 0.12) + hueShift) % 360}, 95%, 65%, ${alpha})`;
+    const hex = (fxCfg.color || "#38bdf8").replace("#", "");
+    return `rgba(${parseInt(hex.slice(0,2),16)||56},${parseInt(hex.slice(2,4),16)||189},${parseInt(hex.slice(4,6),16)||248},${alpha})`;
+  }
+  function spawnBolt() {
+    if (!fxCfg.lightning || !cv.width || !cv.height) return;
+    let cx = Math.random() * cv.width, cy = Math.random() * cv.height;
+    const pts = [{ x: cx, y: cy }];
+    for (let i = 0; i < 4 + Math.floor(Math.random() * 4); i++) {
+      cx += (Math.random() - 0.5) * 90; cy += (Math.random() - 0.5) * 75;
+      pts.push({ x: cx, y: cy });
+    }
+    bolts.push({ pts, life: 1.0 });
+  }
+  shell.addEventListener("mousemove", e => {
+    if (!fxCfg.trail) return;
+    const r = shell.getBoundingClientRect();
+    trail.push({ x: e.clientX - r.left, y: e.clientY - r.top, life: 1.0 });
+    if (trail.length > 26) trail.shift();
+  });
+  shell.addEventListener("mousedown", e => {
+    if (!fxCfg.sparks) return;
+    const r = shell.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    for (let i = 0; i < 12; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 1.6 + Math.random() * 3.8;
+      sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.0 });
+    }
+  });
+  setInterval(() => { if (Math.random() < 0.58) spawnBolt(); }, 950);
+  function loop() {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    for (let i = bolts.length - 1; i >= 0; i--) {
+      const b = bolts[i]; b.life -= 0.045;
+      if (b.life <= 0) { bolts.splice(i, 1); continue; }
+      ctx.save(); ctx.strokeStyle = fxCol(b.life * 0.72, i * 40); ctx.lineWidth = 1.6;
+      ctx.shadowColor = fxCol(0.9); ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.moveTo(b.pts[0].x, b.pts[0].y);
+      for (let j = 1; j < b.pts.length; j++) ctx.lineTo(b.pts[j].x, b.pts[j].y);
+      ctx.stroke(); ctx.restore();
+    }
+    for (let i = trail.length - 1; i >= 1; i--) {
+      const p1 = trail[i - 1], p2 = trail[i]; p2.life -= 0.04;
+      if (p2.life <= 0) { trail.splice(i, 1); continue; }
+      ctx.strokeStyle = fxCol(p2.life * 0.75, i * 10); ctx.lineWidth = p2.life * 3.2; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i]; sp.x += sp.vx; sp.y += sp.vy; sp.life -= 0.045;
+      if (sp.life <= 0) { sparks.splice(i, 1); continue; }
+      ctx.fillStyle = fxCol(sp.life, i * 22); ctx.beginPath(); ctx.arc(sp.x, sp.y, 2.2 * sp.life, 0, Math.PI * 2); ctx.fill();
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+
+function genKey() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const seg = n => Array.from({length: n}, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  document.getElementById("inpKey").value = `NIT-${seg(4)}-${seg(4)}-${seg(4)}`;
+}
+function copyTextKey(k, btn) {
+  if (!k) return;
+  navigator.clipboard.writeText(k).catch(() => {
+    const ta = document.createElement("textarea"); ta.value = k; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+  });
+  log("Copied key: " + k);
+  if (btn) {
+    const old = btn.textContent;
+    btn.textContent = "✓";
+    setTimeout(() => btn.textContent = old, 1100);
+  }
+}
+function copyKey() {
+  copyTextKey(document.getElementById("inpKey").value.trim());
+}
+const s = v => ({ stringValue: String(v ?? "") });
+const b = v => ({ booleanValue: Boolean(v) });
+const val = f => f ? (f.stringValue ?? f.booleanValue ?? f.integerValue ?? f.timestampValue ?? "") : "";
+
+async function createKey() {
+  if (!document.getElementById("inpKey").value.trim()) genKey();
+  const finalKey = document.getElementById("inpKey").value.trim();
+  const days = parseInt(document.getElementById("selPlan").value, 10);
+  const note = document.getElementById("inpNote").value.trim();
+  const now = new Date();
+  let plan = "Lifetime", exp = "lifetime";
+  if (days === 1) { plan = "1 Day ($3)"; exp = new Date(now.getTime() + 86400e3).toISOString(); }
+  if (days === 7) { plan = "7 Days ($8)"; exp = new Date(now.getTime() + 7*86400e3).toISOString(); }
+  if (days === 30) { plan = "1 Month ($25)"; exp = new Date(now.getTime() + 30*86400e3).toISOString(); }
+
+  const body = { fields: {
+    key: s(finalKey), appName: s(APP_NAME), ownerId: s(OWNER_ID),
+    plan: s(plan), status: s("active"), active: b(true),
+    expiresAt: s(exp), note: s(note), createdAt: s(now.toISOString())
+  }};
+  try {
+    const r = await fetch(KEYS_URL + encodeURIComponent(finalKey), {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    copyTextKey(finalKey);
+    log(`[OK] Created & copied key ${finalKey} (${plan}) -> expires: ${exp}`);
+    listKeys();
+  } catch (e) { log(`[ERROR] Create key failed: ${e.message}`); }
+}
+
+async function checkKey() {
+  const key = document.getElementById("inpKey").value.trim();
+  if (!key) return log("[WARN] Enter a key first.");
+  try {
+    const r = await fetch(KEYS_URL + encodeURIComponent(key));
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const doc = await r.json();
+    const f = doc.fields || {};
+    log(`[KEY] ${key} | status=${val(f.status)} | plan=${val(f.plan)} | exp=${val(f.expiresAt)}`);
+  } catch (e) { log(`[ERROR] Check failed: ${e.message}`); }
+}
+
+async function setKeyStatus(status, active, keyOverride) {
+  const key = (keyOverride || document.getElementById("inpKey").value).trim();
+  if (!key) return;
+  const url = `${KEYS_URL}${encodeURIComponent(key)}?updateMask.fieldPaths=status&updateMask.fieldPaths=active`;
+  try {
+    const r = await fetch(url, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fields: { status: s(status), active: b(active) } })
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    log(`[OK] ${key} -> ${status}`);
+    listKeys();
+  } catch (e) { log(`[ERROR] Update status failed: ${e.message}`); }
+}
+
+async function deleteKey(keyOverride) {
+  const key = (keyOverride || document.getElementById("inpKey").value).trim();
+  if (!key || !confirm(`Delete key ${key}?`)) return;
+  try {
+    const r = await fetch(KEYS_URL + encodeURIComponent(key), { method: "DELETE" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    log(`[OK] Deleted key ${key}`);
+    listKeys();
+  } catch (e) { log(`[ERROR] Delete failed: ${e.message}`); }
+}
+
+async function listKeys() {
+  const tb = document.getElementById("keysBody");
+  try {
+    const r = await fetch(LIST_URL);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = await r.json();
+    const docs = data.documents || [];
+    let activeCnt = 0, pausedCnt = 0;
+    docs.forEach(d => {
+      const st = String(val((d.fields || {}).status) || "active").toLowerCase();
+      if (st === "active") activeCnt++; else pausedCnt++;
+    });
+    document.getElementById("stTotal").textContent = docs.length;
+    document.getElementById("stActive").textContent = activeCnt;
+    document.getElementById("stPaused").textContent = pausedCnt;
+    if (!docs.length) {
+      tb.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">គ្មាន Key នៅឡើយទេ</td></tr>';
+      return;
+    }
+    tb.innerHTML = docs.map(d => {
+      const id = d.name.split("/").pop();
+      const f = d.fields || {};
+      const st = String(val(f.status) || "active").toLowerCase();
+      const exp = String(val(f.expiresAt) || "lifetime").slice(0, 16).replace("T", " ");
+      return `<tr>
+        <td><code>${id}</code></td>
+        <td>${val(f.plan) || "Premium"}</td>
+        <td><span class="pill ${st === 'active' ? 'active' : 'paused'}">${st}</span></td>
+        <td>${exp}</td>
+        <td>${val(f.note) || "-"}</td>
+        <td>
+          <div class="act-cell">
+            <button class="btn ok sm" onclick="copyTextKey('${id}', this)">Copy</button>
+            <button class="btn sec sm" onclick="setKeyStatus('${st==='active'?'paused':'active'}', ${st!=='active'}, '${id}')">${st==='active'?'Pause':'Activate'}</button>
+            <button class="btn danger sm" onclick="deleteKey('${id}')">Del</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join("");
+    log(`[OK] Loaded ${docs.length} key(s).`);
+  } catch (e) {
+    tb.innerHTML = `<tr><td colspan="6" style="color:#fda4af;">Error: ${e.message}</td></tr>`;
+    log(`[ERROR] List keys failed: ${e.message}`);
+  }
+}
+
+async function loadConfig() {
+  try {
+    const r = await fetch(CFG_URL);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const doc = await r.json();
+    const f = doc.fields || {};
+    const ver = val(f.latest_version) || "1.0";
+    document.getElementById("inpVer").value = ver;
+    document.getElementById("stVer").textContent = ver;
+    document.getElementById("inpDl").value = val(f.download_url) || "";
+    document.getElementById("inpAnn").value = val(f.announcement) || "";
+    document.getElementById("chkMaint").checked = Boolean(val(f.maintenance_mode));
+    const ft = (f.features && f.features.mapValue && f.features.mapValue.fields) || {};
+    document.getElementById("chkPost").checked = ft.auto_post ? Boolean(ft.auto_post.booleanValue) : true;
+    document.getElementById("chkWatch").checked = ft.auto_watch ? Boolean(ft.auto_watch.booleanValue) : true;
+    document.getElementById("chkLike").checked = ft.auto_like ? Boolean(ft.auto_like.booleanValue) : true;
+    document.getElementById("chkScroll").checked = ft.auto_scroll ? Boolean(ft.auto_scroll.booleanValue) : true;
+    log("[OK] Loaded remote config.");
+  } catch (e) { log(`[WARN] Load config: ${e.message}`); }
+}
+
+async function publishConfig() {
+  const ver = document.getElementById("inpVer").value.trim() || "1.0";
+  const body = { fields: {
+    latest_version: s(ver),
+    download_url: s(document.getElementById("inpDl").value.trim()),
+    announcement: s(document.getElementById("inpAnn").value.trim()),
+    maintenance_mode: b(document.getElementById("chkMaint").checked),
+    features: { mapValue: { fields: {
+      auto_post: b(document.getElementById("chkPost").checked),
+      auto_watch: b(document.getElementById("chkWatch").checked),
+      auto_like: b(document.getElementById("chkLike").checked),
+      auto_scroll: b(document.getElementById("chkScroll").checked),
+    }}},
+    updatedAt: s(new Date().toISOString())
+  }};
+  try {
+    const r = await fetch(CFG_URL, {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    document.getElementById("stVer").textContent = ver;
+    log("[OK] Published remote update & feature settings!");
+  } catch (e) { log(`[ERROR] Publish failed: ${e.message}`); }
+}
+
+genKey();
+listKeys();
+loadConfig();
+</script>
+</body>
+</html>
